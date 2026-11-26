@@ -6,7 +6,6 @@ authors = ["Frank Denis <github@pureftpd.org>"]
 edition = "2018"
 license = "MIT"
 repository = "https://github.com/jedisct1/witx-codegen"
-homepage = "https://github.com/jedisct1/witx-codegen"
 categories = ["wasm", "api-bindings", "web-programming"]
 keywords = ["witx", "webassembly", "wasi", "codegen", "bindgen"]
 readme = "README.md"
