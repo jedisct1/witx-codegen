@@ -14,7 +14,6 @@ impl RustGenerator {
         let member_is_void = matches!(member.type_.as_ref(), ASType::Void);
 
         if member_is_void {
-            // new_*
             w.write_line(format!("pub fn new_{}() -> Self {{", name.as_fn_suffix(),))?;
             {
                 let mut w = w.new_block();
@@ -22,8 +21,6 @@ impl RustGenerator {
             }
             w.write_line("}")?.eob()?;
         } else {
-            // !member_is_void
-            // new_*
             w.write_line(format!(
                 "pub fn new_{}(val: {}) -> Self {{",
                 name.as_fn_suffix(),
@@ -41,7 +38,6 @@ impl RustGenerator {
             }
             w.write_line("}")?.eob()?;
 
-            // get_*
             w.write_line(format!(
                 "pub fn into_{}(self) -> {} {{",
                 name.as_fn_suffix(),
@@ -57,7 +53,6 @@ impl RustGenerator {
             }
             w.write_line("}")?.eob()?;
 
-            // set_*
             w.write_line(format!(
                 "pub fn set_{}(&mut self, val: {}) {{",
                 name.as_fn_suffix(),
@@ -71,12 +66,11 @@ impl RustGenerator {
                     inner_name.as_type(),
                     member.name.as_var()
                 ))?;
-                w.write_line("unsafe { *self.member.as_mut_ptr() = uval };")?;
+                w.write_line("self.member = std::mem::MaybeUninit::new(uval);")?;
             }
             w.write_line("}")?.eob()?;
         }
 
-        // is_*
         w.write_line(format!(
             "pub fn is_{}(&self) -> bool {{",
             name.as_fn_suffix()
@@ -152,24 +146,11 @@ impl RustGenerator {
         w.write_line("}")?;
         w.eob()?;
 
-        w.write_line("#[repr(C, packed)]")?
+        w.write_line("#[repr(C)]")?
             .write_line(format!("pub struct {} {{", name.as_type()))?;
         {
             let mut w = w.new_block();
             w.write_line(format!("pub tag: {},", tag_repr.as_lang()))?;
-            let pad_len = union_.padding_after_tag;
-            for i in 0..(pad_len & 1) {
-                w.write_line(format!("__pad8_{}: u8,", i))?;
-            }
-            for i in 0..(pad_len & 3) / 2 {
-                w.write_line(format!("__pad16_{}: u16,", i))?;
-            }
-            for i in 0..(pad_len & 7) / 4 {
-                w.write_line(format!("__pad32_{}: u32,", i))?;
-            }
-            for i in 0..pad_len / 8 {
-                w.write_line(format!("__pad64_{}: u64,", i))?;
-            }
             w.write_line(format!(
                 "pub member: std::mem::MaybeUninit<{}>,",
                 inner_name.as_type()
@@ -177,6 +158,13 @@ impl RustGenerator {
         }
         w.write_line("}")?;
         w.eob()?;
+
+        write_layout_assertion(
+            w,
+            &name.as_type(),
+            &[("member".to_string(), union_.member_offset)],
+            Some(union_.member_offset + union_.max_member_size),
+        )?;
 
         w.write_line(format!("impl {} {{", name.as_type()))?;
         {

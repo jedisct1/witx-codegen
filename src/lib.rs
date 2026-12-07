@@ -107,9 +107,6 @@ fn get_generator<T: Write>(module: Option<&str>, output: OutputType) -> Box<dyn 
 
 /// Generate sources from WITX files using the provided config
 pub fn generate(cfg: &Config) -> Result<(), Error> {
-    // generate all or generate no header no imports
-
-    // Setup writer based on output file config
     let mut writer: Box<dyn Write> = match cfg.output_file.as_deref() {
         None | Some("-") => Box::new(std::io::stdout()),
         Some(file) => Box::new(File::create(file).unwrap()),
@@ -118,13 +115,10 @@ pub fn generate(cfg: &Config) -> Result<(), Error> {
     let mut flags = cfg.flags.clone();
 
     for witx_file in &cfg.witx_files {
-        // Parse WITX file
         let witx = witx::load(witx_file).unwrap();
 
-        // Create generator for the specified output type
         let generator = get_generator(cfg.module_name.as_deref(), cfg.output_type);
 
-        // Generate output file
         generator.generate(&mut writer, witx, &flags).unwrap();
 
         // Generate definitions only once if we have multiple input files

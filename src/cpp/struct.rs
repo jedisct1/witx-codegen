@@ -7,12 +7,10 @@ impl CppGenerator {
         name: &str,
         members: &[ASStructMember],
     ) -> Result<(), Error> {
-        w
-            // .write_line("#[repr(C, packed)]")?
-            .write_line(format!(
-                "struct __attribute__((packed)) {} {{",
-                name.as_type()
-            ))?;
+        w.write_line(format!(
+            "struct __attribute__((packed)) {} {{",
+            name.as_type()
+        ))?;
         {
             let mut w = w.new_block();
             for member in members {

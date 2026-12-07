@@ -46,16 +46,6 @@ impl<T: Write> Generator<T> for CppGenerator {
             module_name
         );
 
-        //         w.write_lines(format!(
-        //             "namespace {} {{
-        // using namespace WitxCodegenHeader;",
-        //             &module_name.as_namespace()
-        //         ))?;
-
-        //         for r in   module_witx.resources() {
-        //             w.write_line(format!("using namespace {};",r.resource_id.name.as_str()))?;
-        //         }
-
         Self::write_comments(&mut w, &module_title_comments)?;
         w.eob()?;
 
@@ -82,8 +72,6 @@ impl<T: Write> Generator<T> for CppGenerator {
         for func in module_witx.funcs() {
             Self::define_func(&mut w, /* &module_name, */ func.as_ref())?;
         }
-
-        // w.write_line("}")?;
 
         Ok(())
     }
@@ -147,7 +135,6 @@ impl CppGenerator {
         ))?;
         {
             let mut w = w.new_block();
-            // w.write_line(format!("use super::{};", name.as_type()))?;
             for choice in &enum_.choices {
                 w.write_line(format!("{} = {},", choice.name.as_const(), choice.value))?;
             }
@@ -215,11 +202,9 @@ impl CppGenerator {
         if constants.is_empty() {
             return Ok(());
         }
-        // w.write_line("#[allow(non_snake_case)]")?;
         w.write_line(format!("namespace {} {{", type_name.as_const()))?;
         {
             let mut w = w.new_block();
-            // w.write_line(format!("using {};", type_name.as_type()))?;
 
             let mut hex = false;
             let mut single_bits: usize = 0;

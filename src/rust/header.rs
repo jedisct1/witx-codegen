@@ -51,7 +51,7 @@ impl<T> WasiSlice<T> {
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
     }
 
-    pub fn from_slice(&self, slice: &[T]) -> Self {
+    pub fn from_slice(slice: &[T]) -> Self {
         WasiSlice {
             ptr: slice.as_ptr() as _,
             len: slice.len(),
@@ -64,18 +64,18 @@ impl<T> WasiMutSlice<T> {
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
     }
 
-    pub fn as_mut_slice(&self) -> &mut [T] {
+    pub fn as_mut_slice(&mut self) -> &mut [T] {
         unsafe { std::slice::from_raw_parts_mut(self.ptr, self.len) }
     }
 
-    pub fn from_slice(&self, slice: &[T]) -> Self {
+    pub fn from_slice(slice: &[T]) -> Self {
         WasiMutSlice {
             ptr: slice.as_ptr() as _,
             len: slice.len(),
         }
     }
 
-    pub fn from_mut_slice(&self, slice: &mut [T]) -> Self {
+    pub fn from_mut_slice(slice: &mut [T]) -> Self {
         WasiMutSlice {
             ptr: slice.as_mut_ptr(),
             len: slice.len(),
@@ -109,7 +109,7 @@ impl WasiString {
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
     }
 
-    pub fn from_slice(&self, slice: &[u8]) -> Self {
+    pub fn from_slice(slice: &[u8]) -> Self {
         WasiString {
             ptr: slice.as_ptr() as _,
             len: slice.len(),

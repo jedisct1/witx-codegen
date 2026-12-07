@@ -258,11 +258,10 @@ union OptOptionsMember {
     // none: (no associated content) if tag=1
 };
 
-struct __attribute__((packed)) OptOptions {
+struct __attribute__((packed, aligned(4))) OptOptions {
     uint8_t tag;
     uint8_t __pad8_0;
     uint16_t __pad16_0;
-    uint32_t __pad32_0;
     OptOptionsMember member;
 };
 
@@ -285,11 +284,10 @@ union OptSymmetricKeyMember {
     // none: (no associated content) if tag=1
 };
 
-struct __attribute__((packed)) OptSymmetricKey {
+struct __attribute__((packed, aligned(4))) OptSymmetricKey {
     uint8_t tag;
     uint8_t __pad8_0;
     uint16_t __pad16_0;
-    uint32_t __pad32_0;
     OptSymmetricKeyMember member;
 };
 
@@ -650,7 +648,7 @@ Expected<Size, CryptoErrno> symmetric_state_options_get(
 * 
 * It may also return `unsupported_option` if the option doesn't exist for the chosen algorithm.
 **/
-Expected<U64, CryptoErrno> symmetric_state_options_get_u_64(
+Expected<U64, CryptoErrno> symmetric_state_options_get_u64(
     SymmetricState handle,
     WasiPtr<unsigned char> name_ptr,
     size_t name_len

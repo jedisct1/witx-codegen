@@ -13,26 +13,23 @@ impl ZigGenerator {
         let member_is_void = matches!(member.type_.as_ref(), ASType::Void);
 
         if member_is_void {
-            // new_*
             w.write_line(format!(
-                "fn new{}() {} {{",
+                "pub fn new{}() {} {{",
                 name.as_fn_suffix(),
                 union_name.as_type()
             ))?;
             {
                 let mut w = w.new_block();
                 w.write_line(format!(
-                    "return {} {{ .tag = .{} }};",
+                    "return {}{{ .tag = .{}, .member = undefined }};",
                     union_name.as_type(),
                     name.as_var(),
                 ))?;
             }
             w.write_line("}")?.eob()?;
         } else {
-            // !member_is_void
-            // new_*
             w.write_line(format!(
-                "fn new{}(val: {}) {} {{",
+                "pub fn new{}(val: {}) {} {{",
                 name.as_fn_suffix(),
                 member.type_.as_lang(),
                 union_name.as_type()
@@ -48,7 +45,6 @@ impl ZigGenerator {
             }
             w.write_line("}")?.eob()?;
 
-            // get_*
             w.write_line(format!(
                 "pub fn {}(self: {}) {} {{",
                 name.as_fn_suffix(),
@@ -62,7 +58,6 @@ impl ZigGenerator {
             }
             w.write_line("}")?.eob()?;
 
-            // set_*
             w.write_line(format!(
                 "pub fn set{}(self: *{}, val: {}) void {{",
                 name.as_fn_suffix(),
@@ -77,9 +72,8 @@ impl ZigGenerator {
             w.write_line("}")?.eob()?;
         }
 
-        // is_*
         w.write_line(format!(
-            "fn is{}(self: {}) bool {{",
+            "pub fn is{}(self: {}) bool {{",
             name.as_fn_suffix(),
             union_name.as_type(),
         ))?;
@@ -132,7 +126,7 @@ impl ZigGenerator {
             for i in 0..pad_len / 8 {
                 w.write_line(format!("__pad64_{}: u64 = undefined,", i))?;
             }
-            w.write_line("member = extern union {")?;
+            w.write_line("member: extern union {")?;
             {
                 let mut w = w.new_block();
                 for member in &union_.members {

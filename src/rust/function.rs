@@ -105,6 +105,15 @@ impl RustGenerator {
             1 => results_set[0].clone(),
             _ => format!("({})", results_set.join(", ")),
         };
+        // A parameter or a result variable with the same name would hide the import.
+        let mut import_name = name.as_fn();
+        while params_decomposed
+            .iter()
+            .chain(results_decomposed.iter())
+            .any(|var| var.name.as_var() == import_name)
+        {
+            import_name.push('_');
+        }
         w.indent()?.write(format!("pub fn {}(", name.as_fn()))?;
         if !params_decomposed.is_empty() || !results_decomposed.is_empty() {
             w.eol()?;
@@ -120,13 +129,15 @@ impl RustGenerator {
         {
             let mut w = w.new_block();
 
-            // Inner (raw) definition
             {
                 w.write_line(format!("#[link(wasm_import_module = \"{}\")]", module_name))?;
                 w.write_line("extern \"C\" {")?;
                 {
                     let mut w = w.new_block();
-                    w.indent()?.write(format!("fn {}(", name.as_fn()))?;
+                    if import_name != name {
+                        w.write_line(format!("#[link_name = \"{}\"]", name))?;
+                    }
+                    w.indent()?.write(format!("fn {}(", import_name))?;
                     if !params_decomposed.is_empty() {
                         w.eol()?;
                     }
@@ -142,7 +153,6 @@ impl RustGenerator {
                 w.write_line("}")?;
             }
 
-            // Wrapper
             for result in &results_decomposed_deref {
                 w.write_line(format!(
                     "let mut {} = std::mem::MaybeUninit::uninit();",
@@ -150,7 +160,7 @@ impl RustGenerator {
                 ))?;
             }
 
-            w.write_line(format!("let res = unsafe {{ {}(", name.as_fn()))?;
+            w.write_line(format!("let res = unsafe {{ {}(", import_name))?;
             for param in params_decomposed {
                 w.write_line_continued(format!("{},", param.name.as_var()))?;
             }

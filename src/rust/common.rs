@@ -1,7 +1,11 @@
-use convert_case::{Case, Casing};
+use convert_case::{Boundary, Case, Casing};
+
+use std::io::Write;
 
 use super::tuple::Tuple;
 use crate::astype::*;
+use crate::error::Error;
+use crate::pretty_writer::PrettyWriter;
 
 pub trait Normalize {
     fn as_str(&self) -> &str;
@@ -11,7 +15,13 @@ pub trait Normalize {
     }
 
     fn as_fn(&self) -> String {
-        escape_reserved_word(&self.as_str().to_case(Case::Snake))
+        // Digits must not start a new word, or `options_set_u64` becomes `options_set_u_64`.
+        escape_reserved_word(
+            &self
+                .as_str()
+                .remove_boundaries(&Boundary::digits())
+                .to_case(Case::Snake),
+        )
     }
 
     fn as_fn_suffix(&self) -> String {
@@ -90,6 +100,34 @@ impl ToLanguageRepresentation for ASType {
     }
 }
 
+/// Make the generated code check, when built for wasm32, that a type is laid out the way the host expects.
+pub fn write_layout_assertion<T: Write>(
+    w: &mut PrettyWriter<T>,
+    type_name: &str,
+    field_offsets: &[(String, usize)],
+    size: Option<usize>,
+) -> Result<(), Error> {
+    let mut checks: Vec<_> = field_offsets
+        .iter()
+        .map(|(field, offset)| {
+            format!(
+                "std::mem::offset_of!({}, {}) == {}",
+                type_name, field, offset
+            )
+        })
+        .collect();
+    if let Some(size) = size {
+        checks.push(format!("std::mem::size_of::<{}>() == {}", type_name, size));
+    }
+    if checks.is_empty() {
+        return Ok(());
+    }
+    w.write_line("#[cfg(target_arch = \"wasm32\")]")?
+        .write_line(format!("const _: () = assert!({});", checks.join(" && ")))?
+        .eob()?;
+    Ok(())
+}
+
 /// Checks the given word against a list of reserved keywords.
 /// If the given word conflicts with a keyword, a trailing underscore will be
 /// appended.
@@ -97,8 +135,6 @@ impl ToLanguageRepresentation for ASType {
 /// Adapted from [wiggle](https://docs.rs/wiggle/latest/wiggle/index.html)
 pub fn escape_reserved_word(word: &str) -> String {
     if STRICT.iter().chain(RESERVED).any(|k| *k == word) {
-        // If the camel-cased string matched any strict or reserved keywords, then
-        // append a trailing underscore to the identifier we generate.
         format!("{}_", word)
     } else {
         word.to_string() // Otherwise, use the string as is.

@@ -41,7 +41,7 @@ impl<T> WasiSlice<T> {
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
     }
 
-    pub fn from_slice(&self, slice: &[T]) -> Self {
+    pub fn from_slice(slice: &[T]) -> Self {
         WasiSlice {
             ptr: slice.as_ptr() as _,
             len: slice.len(),
@@ -54,18 +54,18 @@ impl<T> WasiMutSlice<T> {
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
     }
 
-    pub fn as_mut_slice(&self) -> &mut [T] {
+    pub fn as_mut_slice(&mut self) -> &mut [T] {
         unsafe { std::slice::from_raw_parts_mut(self.ptr, self.len) }
     }
 
-    pub fn from_slice(&self, slice: &[T]) -> Self {
+    pub fn from_slice(slice: &[T]) -> Self {
         WasiMutSlice {
             ptr: slice.as_ptr() as _,
             len: slice.len(),
         }
     }
 
-    pub fn from_mut_slice(&self, slice: &mut [T]) -> Self {
+    pub fn from_mut_slice(slice: &mut [T]) -> Self {
         WasiMutSlice {
             ptr: slice.as_mut_ptr(),
             len: slice.len(),
@@ -99,7 +99,7 @@ impl WasiString {
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
     }
 
-    pub fn from_slice(&self, slice: &[u8]) -> Self {
+    pub fn from_slice(slice: &[u8]) -> Self {
         WasiString {
             ptr: slice.as_ptr() as _,
             len: slice.len(),
@@ -310,14 +310,16 @@ pub union OptOptionsMember {
                    // none with no associated value if tag=1
 }
 
-#[repr(C, packed)]
+#[repr(C)]
 pub struct OptOptions {
     pub tag: u8,
-    __pad8_0: u8,
-    __pad16_0: u16,
-    __pad32_0: u32,
     pub member: std::mem::MaybeUninit<OptOptionsMember>,
 }
+
+#[cfg(target_arch = "wasm32")]
+const _: () = assert!(
+    std::mem::offset_of!(OptOptions, member) == 4 && std::mem::size_of::<OptOptions>() == 8
+);
 
 impl OptOptions {
     fn new(tag: u8) -> Self {
@@ -342,7 +344,7 @@ impl OptOptions {
     pub fn set_some(&mut self, val: Options) {
         assert_eq!(self.tag, 0);
         let uval = OptOptionsMember { some: val };
-        unsafe { *self.member.as_mut_ptr() = uval };
+        self.member = std::mem::MaybeUninit::new(uval);
     }
 
     pub fn is_some(&self) -> bool {
@@ -379,14 +381,17 @@ pub union OptSymmetricKeyMember {
                         // none with no associated value if tag=1
 }
 
-#[repr(C, packed)]
+#[repr(C)]
 pub struct OptSymmetricKey {
     pub tag: u8,
-    __pad8_0: u8,
-    __pad16_0: u16,
-    __pad32_0: u32,
     pub member: std::mem::MaybeUninit<OptSymmetricKeyMember>,
 }
+
+#[cfg(target_arch = "wasm32")]
+const _: () = assert!(
+    std::mem::offset_of!(OptSymmetricKey, member) == 4
+        && std::mem::size_of::<OptSymmetricKey>() == 8
+);
 
 impl OptSymmetricKey {
     fn new(tag: u8) -> Self {
@@ -411,7 +416,7 @@ impl OptSymmetricKey {
     pub fn set_some(&mut self, val: SymmetricKey) {
         assert_eq!(self.tag, 0);
         let uval = OptSymmetricKeyMember { some: val };
-        unsafe { *self.member.as_mut_ptr() = uval };
+        self.member = std::mem::MaybeUninit::new(uval);
     }
 
     pub fn is_some(&self) -> bool {
@@ -680,7 +685,8 @@ pub fn symmetric_key_id(
 ) -> Result<(Size, Version), Error> {
     #[link(wasm_import_module = "wasi_ephemeral_crypto_symmetric")]
     extern "C" {
-        fn symmetric_key_id(
+        #[link_name = "symmetric_key_id"]
+        fn symmetric_key_id_(
             symmetric_key: SymmetricKey,
             symmetric_key_id: WasiMutPtr<u8>,
             symmetric_key_id_max_len: Size,
@@ -691,7 +697,7 @@ pub fn symmetric_key_id(
     let mut result_0_ptr = std::mem::MaybeUninit::uninit();
     let mut result_1_ptr = std::mem::MaybeUninit::uninit();
     let res = unsafe {
-        symmetric_key_id(
+        symmetric_key_id_(
             symmetric_key,
             symmetric_key_id,
             symmetric_key_id_max_len,
@@ -1002,14 +1008,14 @@ pub fn symmetric_state_options_get(
 /// The function may return `options_not_set` if an option was not set.
 ///
 /// It may also return `unsupported_option` if the option doesn't exist for the chosen algorithm.
-pub fn symmetric_state_options_get_u_64(
+pub fn symmetric_state_options_get_u64(
     handle: SymmetricState,
     name_ptr: WasiPtr<Char8>,
     name_len: usize,
 ) -> Result<U64, Error> {
     #[link(wasm_import_module = "wasi_ephemeral_crypto_symmetric")]
     extern "C" {
-        fn symmetric_state_options_get_u_64(
+        fn symmetric_state_options_get_u64(
             handle: SymmetricState,
             name_ptr: WasiPtr<Char8>,
             name_len: usize,
@@ -1018,7 +1024,7 @@ pub fn symmetric_state_options_get_u_64(
     }
     let mut result_ptr = std::mem::MaybeUninit::uninit();
     let res = unsafe {
-        symmetric_state_options_get_u_64(handle, name_ptr, name_len, result_ptr.as_mut_ptr())
+        symmetric_state_options_get_u64(handle, name_ptr, name_len, result_ptr.as_mut_ptr())
     };
     if res != 0 {
         return Err(Error::WasiError(res as _));

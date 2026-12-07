@@ -41,6 +41,7 @@ pub struct ASUnion {
     pub member_offset: usize,
     pub padding_after_tag: usize,
     pub max_member_size: usize,
+    pub alignment: usize,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -165,9 +166,7 @@ impl From<&witx::Type> for ASType {
                 let resource_name = handle_data_type.resource_id.name.as_str().to_string();
                 ASType::Handle(resource_name)
             }
-            witx::Type::Record(record) if record.is_tuple() =>
-            // Tuple
-            {
+            witx::Type::Record(record) if record.is_tuple() => {
                 let mut tuple_members = vec![];
                 let layout_witx = &record.member_layout(true);
                 for member_witx in layout_witx {
@@ -195,9 +194,7 @@ impl From<&witx::Type> for ASType {
                 }
                 ASType::Tuple(tuple_members)
             }
-            witx::Type::Record(record) if record.bitflags_repr().is_none() =>
-            // Struct
-            {
+            witx::Type::Record(record) if record.bitflags_repr().is_none() => {
                 let mut struct_members = vec![];
                 let layout_witx = &record.member_layout(true);
                 for member_witx in layout_witx {
@@ -227,9 +224,7 @@ impl From<&witx::Type> for ASType {
                 }
                 ASType::Struct(struct_members)
             }
-            witx::Type::Record(record) if record.bitflags_repr().is_some() =>
-            // Constants
-            {
+            witx::Type::Record(record) if record.bitflags_repr().is_some() => {
                 let mut constants = vec![];
                 let constants_repr = ASType::from(record.bitflags_repr().unwrap());
                 for (idx, contants_witx) in record.member_layout(true).iter().enumerate() {
@@ -254,7 +249,6 @@ impl From<&witx::Type> for ASType {
                 if (variant.is_enum() || variant.is_bool())
                     && variant.as_expected().is_none()
                     && variant.as_option().is_none() =>
-            // Enum
             {
                 let enum_repr = ASType::from(variant.tag_repr);
                 let mut choices = vec![];
@@ -283,7 +277,6 @@ impl From<&witx::Type> for ASType {
             }
             witx::Type::Variant(variant)
                 if variant.as_expected().is_none() && variant.as_option().is_some() =>
-            // Option
             {
                 let tag_repr = ASType::from(variant.tag_repr);
                 let option_offset = variant.payload_offset(true);
@@ -301,7 +294,6 @@ impl From<&witx::Type> for ASType {
             }
             witx::Type::Variant(variant)
                 if variant.as_expected().is_some() && variant.as_option().is_none() =>
-            // Result
             {
                 let tag_repr = ASType::from(variant.tag_repr);
                 let result_offset = variant.payload_offset(true);
@@ -318,9 +310,8 @@ impl From<&witx::Type> for ASType {
                     None => ASType::Void,
                     Some(type_witx) => ASType::from(type_witx),
                 };
-                let full_size = variant.mem_size(true);
                 let tag_size = variant.tag_repr.mem_size(true);
-                let padding_after_tag = full_size - tag_size;
+                let padding_after_tag = result_offset - tag_size;
                 ASType::Result(ASResult {
                     tag_repr: Rc::new(tag_repr),
                     result_offset,
@@ -329,9 +320,7 @@ impl From<&witx::Type> for ASType {
                     ok_type: Rc::new(ok_type),
                 })
             }
-            witx::Type::Variant(variant) =>
-            // Tagged Union
-            {
+            witx::Type::Variant(variant) => {
                 let tag_repr = ASType::from(variant.tag_repr);
                 let member_offset = variant.payload_offset(true);
                 let mut members = vec![];
@@ -349,7 +338,7 @@ impl From<&witx::Type> for ASType {
                 }
                 let full_size = variant.mem_size(true);
                 let tag_size = variant.tag_repr.mem_size(true);
-                let padding_after_tag = full_size - tag_size;
+                let padding_after_tag = member_offset - tag_size;
                 let max_member_size = full_size - member_offset;
                 ASType::Union(ASUnion {
                     tag_repr: Rc::new(tag_repr),
@@ -357,6 +346,7 @@ impl From<&witx::Type> for ASType {
                     member_offset,
                     padding_after_tag,
                     max_member_size,
+                    alignment: variant.mem_align(true),
                 })
             }
             witx::Type::List(items_tref) => {

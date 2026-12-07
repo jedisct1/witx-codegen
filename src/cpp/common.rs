@@ -1,6 +1,6 @@
 use super::tuple::Tuple;
 use crate::astype::*;
-use convert_case::{Case, Casing};
+use convert_case::{Boundary, Case, Casing};
 
 pub trait Normalize {
     fn as_str(&self) -> &str;
@@ -10,7 +10,10 @@ pub trait Normalize {
     }
 
     fn as_fn(&self) -> String {
-        self.as_str().to_case(Case::Snake)
+        // Digits must not start a new word, or `options_set_u64` becomes `options_set_u_64`.
+        self.as_str()
+            .remove_boundaries(&Boundary::digits())
+            .to_case(Case::Snake)
     }
 
     fn as_var(&self) -> String {

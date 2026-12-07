@@ -4,7 +4,6 @@ use std::io::Write;
 impl CppGenerator {
     pub fn define_func<T: Write>(
         w: &mut PrettyWriter<T>,
-        // module_name: &str,
         func_witx: &witx::Function,
     ) -> Result<(), Error> {
         assert_eq!(func_witx.abi, witx::Abi::Preview1);

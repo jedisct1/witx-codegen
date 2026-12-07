@@ -4,7 +4,6 @@ use std::io::Write;
 impl CppGenerator {
     fn define_union_member<T: Write>(
         w: &mut PrettyWriter<T>,
-        // union_name: &str,
         i: usize,
         member: &ASUnionMember,
     ) -> Result<(), Error> {
@@ -26,7 +25,6 @@ impl CppGenerator {
                 ))?;
             }
         }
-        // Self::define_union_member_accessors(w, union_name, i, member)?;
         Ok(())
     }
 
@@ -39,13 +37,13 @@ impl CppGenerator {
         let inner_name = format!("{}_member", name);
         w.write_line(format!("union {} {{", inner_name.as_type()))?;
         for (i, member) in union_.members.iter().enumerate() {
-            // w.eob()?;
             Self::define_union_member(&mut w.new_block(), /* name, */ i, member)?;
         }
         w.write_line("};")?.eob()?;
 
         w.write_line(format!(
-            "struct __attribute__((packed)) {} {{",
+            "struct __attribute__((packed, aligned({}))) {} {{",
+            union_.alignment,
             name.as_type()
         ))?;
         {
