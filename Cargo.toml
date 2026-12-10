@@ -9,6 +9,7 @@ repository = "https://github.com/jedisct1/witx-codegen"
 categories = ["wasm", "api-bindings", "web-programming"]
 keywords = ["witx", "webassembly", "wasi", "codegen", "bindgen"]
 readme = "README.md"
+include = ["/src/**/*.rs", "/README.md", "/LICENSE"]
 
 [dependencies]
 anyhow = "1.0.104"
