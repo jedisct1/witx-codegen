@@ -12,12 +12,12 @@ readme = "README.md"
 include = ["/src/**/*.rs", "/README.md", "/LICENSE"]
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 convert_case = "0.10.0"
 structopt = "0.3.26"
 strum = "0.27.2"
 strum_macros = "0.27.2"
-witx = { package = "witnext", version = "0.10.0-beta3" }
+witx = { package = "witnext", version = "0.10.1" }
 
 [package.metadata.deb]
 extended-description = """\
